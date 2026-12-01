@@ -11,7 +11,7 @@ handles is your `WARDTECH_TOKEN`, which lives in `.env` and is never committed.
 | Signal | Detail |
 | --- | --- |
 | **Laravel version** | `app()->version()` |
-| **Installed packages** | Every package + exact version from `composer.lock`. The dashboard correlates these against the security-advisory database to surface **CVE warnings** — so no `composer` binary is needed on the client and the CVE logic lives in one place you control. |
+| **Installed packages** | Every package + exact version from `composer.lock` and `package-lock.json`, each flagged `direct` (declared in `composer.json` / `package.json`) or transitive. The dashboard correlates these against the security-advisory database to surface **CVE warnings** — so no `composer` binary is needed on the client and the CVE logic lives in one place you control. |
 | **Queue status** | Default connection, driver, pending job count and failed job count (best-effort per driver). |
 | **Environment posture** | `env`, `APP_DEBUG` state, maintenance mode, and config/route/event cache flags. `debug=true` in production is a high-value flag. |
 | **PHP & server** | PHP version, OS, hostname, SAPI, memory limit, loaded extensions. Spot EOL PHP across the fleet. |
@@ -159,7 +159,8 @@ Disable the auto-schedule (e.g. to trigger from a deploy hook instead) via
   "application": { "name": "My App", "url": "https://myapp.com", "locale": "en", "timezone": "UTC" },
   "environment": { "env": "production", "debug": false, "maintenance_mode": false, "config_cached": true, "routes_cached": true, "events_cached": false },
   "server": { "php_version": "8.3.6", "os": "Linux 6.5.0", "hostname": "web-01", "sapi": "fpm-fcgi", "memory_limit": "512M", "max_execution_time": "30", "extensions": ["Core", "..."] },
-  "components": [ { "name": "laravel/framework", "version": "v11.9.0", "active": true } ],
+  "components": [ { "name": "laravel/framework", "version": "v11.9.0", "direct": true, "active": true } ],
+  "node_components": [ { "name": "vite", "version": "5.4.0", "dev": true, "direct": true, "active": true } ],
   "queue": { "default_connection": "redis", "driver": "redis", "pending_jobs": 3, "failed_jobs": 0 },
   "migrations": { "status": "ok", "ran": 42, "pending": 0, "pending_migrations": [] },
   "schedule": { "schedule_enabled": true, "last_reported_at": "2026-07-07T03:00:01+00:00" }
