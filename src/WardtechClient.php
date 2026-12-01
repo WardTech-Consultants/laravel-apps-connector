@@ -33,10 +33,21 @@ class WardtechClient
             ->throw();
     }
 
-    protected function request(): PendingRequest
+    /**
+     * Report failed mail, or the daily mail-health heartbeat. Shares the endpoint
+     * (and its payload shape) with the WardTech SMTP WordPress plugin.
+     */
+    public function mailFailure(array $payload, ?int $timeout = null): Response
+    {
+        return $this->request($timeout)
+            ->post($this->url('/api/smtp/mail-failure'), $payload)
+            ->throw();
+    }
+
+    protected function request(?int $timeout = null): PendingRequest
     {
         return Http::withToken(config('wardtech.token'))
-            ->timeout((int) config('wardtech.timeout', 15))
+            ->timeout($timeout ?? (int) config('wardtech.timeout', 15))
             ->acceptJson()
             ->asJson();
     }

@@ -17,6 +17,7 @@ handles is your `WARDTECH_TOKEN`, which lives in `.env` and is never committed.
 | **PHP & server** | PHP version, OS, hostname, SAPI, memory limit, loaded extensions. Spot EOL PHP across the fleet. |
 | **Migrations** | Count of run vs. pending migrations — flags half-deployed apps. |
 | **Scheduler heartbeat** | When this app last successfully reported, so you can detect apps whose cron has silently died. |
+| **Mail failures** | Every email the app fails to send (sync, queued or notification), reported at the end of the request or job it failed in, plus an hourly mail-health heartbeat. See *Mail failures* below. |
 
 ### What it does **not** send
 
@@ -88,6 +89,38 @@ Preview the exact payload without sending anything:
 php artisan wardtech:report --dry-run
 ```
 
+Send queued mail failures (or the mail-health heartbeat when there are none):
+
+```bash
+php artisan wardtech:mail-report
+php artisan wardtech:mail-report --dry-run
+```
+
+## Mail failures
+
+The package listens to Laravel's `MessageSending` / `MessageSent` events. A
+message that starts sending but is never confirmed as sent has failed; its error
+is taken from the transport exception when the app reports it, or when a queued
+job throws. Failures are posted to `POST /api/smtp/mail-failure`, the same
+endpoint (and payload) as the WardTech SMTP WordPress plugin, using the same
+`WARDTECH_TOKEN`.
+
+- **Metadata only:** recipients (to, cc, bcc), subject, error, SMTP host and
+  time. Never the body, headers or attachments.
+- **Never in the user's way:** failures are posted after the response has been
+  sent (or between queue jobs) with a 5 second timeout, and any error in the
+  monitoring itself is swallowed.
+- **Survives outages:** failures are queued in the cache (up to 100, newest kept)
+  until the dashboard accepts them. After a refused or failed post the package
+  backs off for 5 minutes; the scheduled `wardtech:mail-report` retries.
+- **Counts are best-effort:** Laravel keeps no mail log, so `sent_24h`,
+  `failed_24h`, `failed_7d` and `failed_total` come from counters in the cache
+  and reset on `cache:clear`. Use a persistent cache store (not `array`).
+- Each failed attempt of a queued mailable is reported, so a job with
+  `--tries=3` that never gets through reports three failures.
+- A `MessageSending` listener in your app that returns `false` to cancel a
+  message will be reported as a failure.
+
 ## Scheduling
 
 Once installed, the package automatically registers a daily report on Laravel's
@@ -110,6 +143,9 @@ Disable the auto-schedule (e.g. to trigger from a deploy hook instead) via
 | `WARDTECH_TIMEOUT` | `15` | HTTP timeout in seconds. |
 | `WARDTECH_SCHEDULE` | `true` | Register the daily scheduled report. |
 | `WARDTECH_SCHEDULE_TIME` | `03:00` | Time of day for the scheduled report. |
+| `WARDTECH_MAIL` | `true` | Watch outgoing mail and report failures. |
+| `WARDTECH_MAIL_TIMEOUT` | `5` | HTTP timeout in seconds for mail failure posts. |
+| `WARDTECH_MAIL_SCHEDULE` | `0 * * * *` | Cron expression for `wardtech:mail-report`. |
 
 ## Payload shape
 

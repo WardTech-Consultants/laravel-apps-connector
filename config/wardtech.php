@@ -66,4 +66,26 @@ return [
         'time' => env('WARDTECH_SCHEDULE_TIME', '03:00'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Mail Failures
+    |--------------------------------------------------------------------------
+    |
+    | Watches outgoing mail and reports messages that fail to send, plus a
+    | mail-health heartbeat, to the dashboard. Only metadata is sent:
+    | recipients, subject, the error and when it happened, never the body.
+    |
+    | Failures are posted at the end of the request or job they happened in,
+    | with a short timeout. Anything that could not be delivered is retried by
+    | `wardtech:mail-report`, which also sends the heartbeat, on the schedule
+    | below (cron expression, hourly by default).
+    |
+    */
+
+    'mail' => [
+        'enabled' => env('WARDTECH_MAIL', true),
+        'timeout' => (int) env('WARDTECH_MAIL_TIMEOUT', 5),
+        'schedule' => env('WARDTECH_MAIL_SCHEDULE', '0 * * * *'),
+    ],
+
 ];
